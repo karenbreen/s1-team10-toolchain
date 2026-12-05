@@ -1,3 +1,130 @@
-def is_even(n):
-  """retun if number is even"""
-  retun n % 2 == 0
+# SJSU Campus Bathroom Finder (simple version)
+# Sample data only. Not real SJSU records.
+
+buildings = {
+    "MLK": "Dr. Martin Luther King Jr. Library",
+    "SU": "Student Union",
+    "BBC": "Boccardo Business Complex",
+    "CL": "Clark Hall",
+}
+
+bathrooms = [
+    {"id": 1, "b": "MLK", "floor": "1", "room": "110", "type": "Women's", "accessible": True,
+     "where": "First floor, across from Room 108, near the main elevators", "verified": "2026-11-15"},
+    {"id": 2, "b": "MLK", "floor": "2", "room": "220", "type": "Gender-neutral", "accessible": True,
+     "where": "Second floor, across from Room 220, near the east elevators", "verified": "2026-11-15"},
+    {"id": 3, "b": "MLK", "floor": "3", "room": "", "type": "Men's", "accessible": False,
+     "where": "Third floor, past the study rooms on the north hallway", "verified": "2026-11-15"},
+    {"id": 4, "b": "SU", "floor": "1", "room": "120", "type": "Gender-neutral", "accessible": True,
+     "where": "First floor, down the hall from the information desk", "verified": "2026-11-20"},
+    {"id": 5, "b": "SU", "floor": "2", "room": "205", "type": "Women's", "accessible": False,
+     "where": "Second floor, next to the east stairwell", "verified": "2026-11-20"},
+    {"id": 6, "b": "BBC", "floor": "1", "room": "102", "type": "Gender-neutral", "accessible": True,
+     "where": "First floor lobby, left of the main entrance", "verified": "2026-11-25"},
+    # Clark Hall has no verified bathrooms, so it shows "not yet available".
+]
+
+reports = []  # reports are saved here only; they never change the bathroom records
+TYPES = {"1": None, "2": "Women's", "3": "Men's", "4": "Gender-neutral"}
+
+
+def find_building(text):
+    text = text.strip().lower()
+    for abbr, name in buildings.items():
+        if text == abbr.lower() or text == name.lower():
+            return abbr
+    return None
+
+
+def check_report(issue, text):
+    """Returns an error message, or None if the report is valid."""
+    text = text.strip()
+    if issue == "" and text == "":
+        return "Select an issue or describe what is incorrect."
+    if (issue == "Other" or issue == "") and len(text) < 10:
+        return "Enter at least 10 characters."
+    if len(text) > 500:
+        return "Explanation cannot exceed 500 characters."
+    return None
+
+
+def report_form(bathroom):
+    issues = ["Wrong floor or location", "Wrong bathroom type",
+              "Incorrect accessibility information", "Bathroom temporarily closed", "Other"]
+    print("\nWhat is wrong?")
+    for i, name in enumerate(issues, 1):
+        print(f"  {i}. {name}")
+    choice = input("Choose a number (or press Enter to skip): ").strip()
+    issue = issues[int(choice) - 1] if choice.isdigit() and 1 <= int(choice) <= len(issues) else ""
+    text = input("Explanation (Other needs 10 to 500 characters): ")
+
+    error = check_report(issue, text)
+    if error:
+        print("\n!", error)
+        return
+    reports.append({"bathroom": bathroom["id"], "issue": issue or "Other", "text": text.strip()})
+    print(f"\nReport received (R-{len(reports):06d}). It is awaiting review; the record is unchanged.")
+
+
+def show_details(bathroom):
+    print("\n--- Bathroom details ---")
+    print("Building:     ", buildings[bathroom["b"]])
+    print("Floor:        ", bathroom["floor"])
+    print("How to find it:", bathroom["where"])
+    print("Type:         ", bathroom["type"])
+    print("Accessibility:", "Verified accessible" if bathroom["accessible"] else "Not verified as accessible")
+    print("Last verified:", bathroom["verified"])
+    if input("\nReport incorrect information? (y/n): ").strip().lower() == "y":
+        report_form(bathroom)
+
+
+def search():
+    print("\nBuildings:", ", ".join(f"{a} ({n})" for a, n in buildings.items()))
+    abbr = find_building(input("Building name or abbreviation: "))
+    if abbr is None:
+        print("\n! Building not found. Choose one from the list above.")
+        return
+
+    in_building = [b for b in bathrooms if b["b"] == abbr]
+    if not in_building:
+        print("\n! Bathroom information is not yet available for this building.")
+        return
+
+    print("\nBathroom type: 1) Any  2) Women's  3) Men's  4) Gender-neutral")
+    wanted_type = TYPES.get(input("Choose 1-4 (Enter = Any): ").strip() or "1")
+    need_acc = input("Accessible only (verified)? (y/n): ").strip().lower() == "y"
+
+    matches = [b for b in in_building
+               if (wanted_type is None or b["type"] == wanted_type) and (not need_acc or b["accessible"])]
+    if not matches:
+        print("\n! No bathrooms match all selected filters. Remove a filter or search another building.")
+        return
+
+    print(f"\n{len(matches)} match(es) in {buildings[abbr]}:")
+    for n, b in enumerate(matches, 1):
+        room = f", room {b['room']}" if b["room"] else ""
+        acc = "Verified accessible" if b["accessible"] else "Not verified as accessible"
+        print(f"  {n}. Floor {b['floor']}{room} | {b['type']} | {acc}")
+        print(f"     {b['where']}")
+
+    pick = input("\nEnter a number for details (or press Enter to go back): ").strip()
+    if pick.isdigit() and 1 <= int(pick) <= len(matches):
+        show_details(matches[int(pick) - 1])
+
+
+def main():
+    print("SJSU Campus Bathroom Finder (sample data only)")
+    while True:
+        print("\n1. Find a bathroom\n2. Quit")
+        choice = input("Choose: ").strip()
+        if choice == "1":
+            search()
+        elif choice == "2":
+            print("Goodbye!")
+            break
+        else:
+            print("Please enter 1 or 2.")
+
+
+if __name__ == "__main__":
+    main()
